@@ -36,8 +36,9 @@ def components(qmeta, Xq, lib_meta, Xl, pool, bs=32, extra_p=None, w=0.5):
     return out
 
 
-def final_rank(comp, pool, lam, topk=25, pw=1.0, lib_only=False, pub=None, bonus=0.05):
-    """pub: {key14: (smiles, bits)} de PubChem; los candidatos del pool (COCONUT/train) reciben `bonus`."""
+def final_rank(comp, pool, lam, topk=25, pw=1.0, lib_only=False, pub=None, bonus=0.05, popw=0.0):
+    """pub: {key14: (smiles, bits, pop)} de PubChem; los candidatos del pool (COCONUT/train) reciben `bonus`.
+    popw: peso del prior de popularidad log1p(pop)/log1p(255) (pop = sinonimos del CID); 0 = apagado."""
     ret, p, (a, b) = comp
     if lib_only:  # diagnostico: solo moleculas con espectro de referencia, por coseno
         return [k for k, v in sorted(ret.items(), key=lambda kv: -kv[1])[:topk] if v > 0]
@@ -52,13 +53,18 @@ def final_rank(comp, pool, lam, topk=25, pw=1.0, lib_only=False, pub=None, bonus
     extra = [(k, v) for k, v in ret.items() if k not in set(keys)]
     allk = keys + [k for k, _ in extra]
     alls = np.concatenate([sc, np.array([v ** pw for _, v in extra], dtype=np.float32)]) if extra else sc
+    def popterm(k):  # prior de popularidad (formato viejo de cache sin pop -> 0)
+        v = pub.get(k) if pub else None
+        return popw * np.log1p(v[2]) / np.log1p(255) if (popw and v is not None and len(v) > 2) else 0.0
+    if pub and popw:
+        alls = alls + np.array([popterm(k) for k in allk], dtype=np.float32)
     if pub:
         sc_known = alls + bonus  # lo conocido (COCONUT/train/libreria) recibe el bono
         have = set(allk)
         pk = [k for k in pub if k not in have]
         fp = np.array([p[pub[k][1]].sum() / (pn * np.sqrt(max(len(pub[k][1]), 1))) for k in pk], dtype=np.float32)
         allk = allk + pk
-        alls = np.concatenate([sc_known, fp * lam])
+        alls = np.concatenate([sc_known, fp * lam + np.array([popterm(k) for k in pk], dtype=np.float32)])
     o = np.argsort(-alls)[:topk]
     return [allk[i] for i in o]
 
@@ -146,6 +152,7 @@ def predict():
                       to_csr(mz, it, off)[lib_rows], pool, extra_p=extra, w=float(os.environ.get("MODEL_W", 0.5)))
     smi = dict(zip(pool.key, pool.smiles))
     pubc, bonus = None, float(os.environ.get("PUB_BONUS", 0.05))
+    popw = float(os.environ.get("PUB_POPW", 0.0))  # 0 = como antes; validado en eval_pop.py (1.0-2.4 con bono 0.05)
     if os.environ.get("PUBCHEM_DIR"):
         tm = tmeta.reset_index(drop=True)
         nmass = {mid: float(np.nanmedian(tm.nmass.values[idx])) for mid, idx in tm.groupby("molecule_id").indices.items()}
@@ -156,7 +163,7 @@ def predict():
     sub = pd.read_csv(ROOT / "sample_submission.csv")
     rows = []
     for mid in sub.molecule_id:
-        keys = final_rank(comp[mid], pool, lam, pw=6.0, lib_only=os.environ.get("LIB_ONLY") == "1", pub=(pubc or {}).get(mid), bonus=bonus) if mid in comp else []
+        keys = final_rank(comp[mid], pool, lam, pw=6.0, lib_only=os.environ.get("LIB_ONLY") == "1", pub=(pubc or {}).get(mid), bonus=bonus, popw=popw) if mid in comp else []
         guesses = [smi[k] for k in keys] or ["CCO"]
         rows.append((mid, ";".join(guesses)))
     OUT.mkdir(parents=True, exist_ok=True)

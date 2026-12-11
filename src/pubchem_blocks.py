@@ -38,7 +38,7 @@ def pass1():
         kept += ok.sum()
         for b in np.unique(bk):
             sel = np.where(bk == b)[0]
-            buf.setdefault(int(b), []).extend(f"{m[i]:.6f}\t{s[i]}\n" for i in sel)
+            buf.setdefault(int(b), []).extend(f"{m[i]:.6f}\t{pp[i]}\t{s[i]}\n" for i in sel)
         nbuf += ok.sum()
         if nbuf > 8_000_000: flush()
         if n % 5 == 0: print(f"pase1 chunk {n} conservadas {kept} {time.time() - t0:.0f}s", flush=True)
@@ -56,7 +56,7 @@ def pass2():
             df = df.sort_values("m", kind="stable")
             for i in range(0, len(df), BLOCK):
                 part = df.iloc[i:i + BLOCK]
-                payload = zlib.compress(("\n".join(f"{m:.6f}\t{s}" for m, s in zip(part.m.values, part.s.values))).encode(), 6)
+                payload = zlib.compress(("\n".join(f"{m:.6f}\t{q}\t{s}" for m, q, s in zip(part.m.values, part.p.values, part.s.values))).encode(), 6)
                 out.write(payload)
                 first.append(part.m.values[0]); last.append(part.m.values[-1]); off.append(pos); ln.append(len(payload)); cnt.append(len(part))
                 pos += len(payload)
