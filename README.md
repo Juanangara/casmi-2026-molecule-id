@@ -16,7 +16,7 @@ derivados (`fps.npz`, `fpmodel.pt`), que deben mantenerse privados. Ver `.gitign
 |---|---|
 | `train.parquet` (2.5 M espectros, 275 810 moléculas) | librería de búsqueda y entrenamiento |
 | COCONUT 2.0 (Zenodo 13897048, oct-2024, ~474 k estructuras) | candidatos de clase 2 |
-| `external/pubchem` (CID-Mass, CID-SMILES) | descargado; ampliación del pool, en estudio |
+| PubChem (CID-Mass, CID-SMILES, 114 M estructuras neutras 150-1200 Da) | pool ampliado en bloques comprimidos de 1.17 GB (`src/pubchem_blocks.py`) |
 
 El test tiene tres clases de moléculas (ocultas): **1** en librerías públicas, **2** en PubChem/COCONUT sin
 espectros, **3** novedosas.
@@ -62,6 +62,20 @@ los espectros de la molécula (simula clase 2).
 
 Diagnóstico: `0.141 / 0.85 ≈ 17 %` del test es clase 1. El resto no está en las librerías, así que el techo
 lo marca el pool de candidatos, no el reordenamiento.
+
+## Pool ampliado con PubChem (validación local, escenario C)
+
+Ventana de masa ±10 ppm sobre las 250 moléculas de validación (mediana ~6 000 candidatos únicos; la verdad está
+dentro de la ventana en el 98 % de los casos). `score = r^6 + 2f + bono·[en COCONUT/train]`.
+
+| MRR@25 | sin bono | bono 0.05 | bono 0.2 |
+|---|---|---|---|
+| Molécula solo en PubChem (hoy valdría 0) | 0.366 | 0.309 | 0.167 |
+| Molécula en COCONUT/train | 0.366 | 0.416 | 0.476 |
+| Molécula en librería (clase 1) | 0.810 | 0.820 | 0.840 |
+
+Se eligió bono 0.05: cuesta poco en lo ya acertado y pasa de 0 a ~0.3 en lo que solo está en PubChem.
+En Kaggle hacen falta `rdkit` (wheels como dataset) y el pool en bloques (`blocks.bin`, `index.npz`).
 
 ## Lecciones
 

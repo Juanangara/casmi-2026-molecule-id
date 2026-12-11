@@ -9,7 +9,7 @@ DIAG_LINE = (chr(10) + 'ENV["LIB_ONLY"] = "1"  # DIAGNOSTICO: solo libreria') if
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "src"
-FILES = ["common.py", "prep.py", "retrieval.py", "rerank.py", "pipeline.py", "fpmodel.py"]
+FILES = ["common.py", "prep.py", "retrieval.py", "rerank.py", "pipeline.py", "fpmodel.py", "pubchem.py", "candfp.py"]
 
 
 def code(s):
@@ -21,7 +21,7 @@ def md(s):
 
 
 cells = [md("""# CASMI 2026 - SMILES desde MS/MS (library search + candidatos COCONUT + fingerprint kNN)
-Entradas (Add Input): la competencia y un dataset con `coconut-10-2024.csv` (COCONUT 2.0, Zenodo 13897048) y `fps.npz` (fingerprints precalculados; no hace falta rdkit).
+Entradas (Add Input): la competencia, el pool de PubChem en bloques (`blocks.bin`, `index.npz`), los wheels de rdkit y un dataset con `coconut-10-2024.csv` (COCONUT 2.0, Zenodo 13897048) y `fps.npz` (fingerprints precalculados; no hace falta rdkit).
 Sin internet. Salida: `/kaggle/working/submission.csv`.""")]
 
 src_dict = {f: (SRC / f).read_text(encoding="utf-8") for f in FILES}
@@ -44,7 +44,17 @@ assert fps, "No encuentro fps.npz: agrega el dataset de fingerprints como Input"
 model = sorted(glob.glob(f"{INPUT}/**/fpmodel*.pt", recursive=True))  # todos los modelos se promedian
 assert model, "No encuentro fpmodel*.pt: agrega el dataset de modelos como Input"
 print("modelos:", model)
-ENV = dict(os.environ, DATA_DIR=os.path.dirname(train[0]), COCONUT_CSV=coco[0], FPS_NPZ=fps[0], MODEL_PT=",".join(model), MODEL_W="0.5",
+pub = glob.glob(f"{INPUT}/**/blocks.bin", recursive=True)
+assert pub, "No encuentro blocks.bin: agrega el dataset del pool de PubChem como Input"
+try:
+    import rdkit
+except ImportError:  # Kaggle no trae rdkit y no hay internet: se instala desde los wheels del dataset
+    import subprocess, sys
+    whl = glob.glob(f"{INPUT}/**/rdkit-*-cp{sys.version_info.major}{sys.version_info.minor}-*.whl", recursive=True)
+    assert whl, f"No hay wheel de rdkit para Python {sys.version_info.major}.{sys.version_info.minor}: agrega el dataset de wheels"
+    subprocess.run([sys.executable, "-m", "pip", "install", "--no-index", "--no-deps", whl[0]], check=True)
+import rdkit; print("rdkit", rdkit.__version__)
+ENV = dict(os.environ, DATA_DIR=os.path.dirname(train[0]), COCONUT_CSV=coco[0], FPS_NPZ=fps[0], MODEL_PT=",".join(model), PUBCHEM_DIR=os.path.dirname(pub[0]), PUB_BONUS="0.05", MODEL_W="0.5",
            ART_DIR=str(WORK / "artifacts"), OUT_DIR=str(WORK))
 print(ENV["DATA_DIR"], ENV["COCONUT_CSV"])""" + DIAG_LINE))
 

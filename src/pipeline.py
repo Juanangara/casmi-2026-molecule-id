@@ -36,7 +36,8 @@ def components(qmeta, Xq, lib_meta, Xl, pool, bs=32, extra_p=None, w=0.5):
     return out
 
 
-def final_rank(comp, pool, lam, topk=25, pw=1.0, lib_only=False):
+def final_rank(comp, pool, lam, topk=25, pw=1.0, lib_only=False, pub=None, bonus=0.05):
+    """pub: {key14: (smiles, bits)} de PubChem; los candidatos del pool (COCONUT/train) reciben `bonus`."""
     ret, p, (a, b) = comp
     if lib_only:  # diagnostico: solo moleculas con espectro de referencia, por coseno
         return [k for k, v in sorted(ret.items(), key=lambda kv: -kv[1])[:topk] if v > 0]
@@ -51,8 +52,47 @@ def final_rank(comp, pool, lam, topk=25, pw=1.0, lib_only=False):
     extra = [(k, v) for k, v in ret.items() if k not in set(keys)]
     allk = keys + [k for k, _ in extra]
     alls = np.concatenate([sc, np.array([v ** pw for _, v in extra], dtype=np.float32)]) if extra else sc
+    if pub:
+        sc_known = alls + bonus  # lo conocido (COCONUT/train/libreria) recibe el bono
+        have = set(allk)
+        pk = [k for k in pub if k not in have]
+        fp = np.array([p[pub[k][1]].sum() / (pn * np.sqrt(max(len(pub[k][1]), 1))) for k in pk], dtype=np.float32)
+        allk = allk + pk
+        alls = np.concatenate([sc_known, fp * lam])
     o = np.argsort(-alls)[:topk]
     return [allk[i] for i in o]
+
+
+def pubchem_candidates(folder, nmass, ncpu=None):
+    """{molecula: {key14: (smiles, bits)}} a partir del pool de PubChem en bloques (ventana +-10 ppm)."""
+    import pickle
+    from multiprocessing import Pool
+    from pubchem import PubchemPool
+    cache = os.environ.get("PUB_CACHE")  # opcional: evita repetir ~horas de rdkit si hay que relanzar
+    if cache and os.path.exists(cache):
+        return pickle.load(open(cache, "rb"))
+    from candfp import work
+    pp = PubchemPool(folder)
+    smis = {m: sorted({s for _, s in pp.window(nm)}) for m, nm in nmass.items()}
+    allsmi = sorted({s for v in smis.values() for s in v})
+    print("PubChem: candidatos unicos", len(allsmi), "mediana por molecula", int(np.median([len(v) for v in smis.values()])), file=sys.stderr, flush=True)
+    chunks = [allsmi[i:i + 5000] for i in range(0, len(allsmi), 5000)]
+    res = {}
+    t0 = time.time()
+    with Pool(ncpu or os.cpu_count()) as p:
+        for n, r in enumerate(p.imap(work, chunks)):
+            for s, kb in zip(chunks[n], r): res[s] = kb
+            if n % 50 == 0: print(f"rdkit {n}/{len(chunks)} {time.time() - t0:.0f}s", file=sys.stderr, flush=True)
+    out = {}
+    for m, v in smis.items():
+        d = {}
+        for s in v:
+            k, b = res[s]
+            if k is not None and k not in d: d[k] = (s, b)
+        out[m] = d
+    if cache:
+        pickle.dump(out, open(cache, "wb"))
+    return out
 
 
 def evaluate():
@@ -99,12 +139,21 @@ def predict():
     comp = components(tmeta, to_csr(tmz, tit, toff, spread=True), meta.iloc[lib_rows],
                       to_csr(mz, it, off)[lib_rows], pool, extra_p=extra, w=float(os.environ.get("MODEL_W", 0.5)))
     smi = dict(zip(pool.key, pool.smiles))
+    pubc, bonus = None, float(os.environ.get("PUB_BONUS", 0.05))
+    if os.environ.get("PUBCHEM_DIR"):
+        tm = tmeta.reset_index(drop=True)
+        nmass = {mid: float(np.nanmedian(tm.nmass.values[idx])) for mid, idx in tm.groupby("molecule_id").indices.items()}
+        pubc = pubchem_candidates(os.environ["PUBCHEM_DIR"], nmass)
+        for d in pubc.values():
+            for k, (s, _) in d.items(): smi.setdefault(k, s)
+        print("PubChem listo, bono", bonus, file=sys.stderr)
     sub = pd.read_csv(ROOT / "sample_submission.csv")
     rows = []
     for mid in sub.molecule_id:
-        keys = final_rank(comp[mid], pool, lam, pw=6.0, lib_only=os.environ.get("LIB_ONLY") == "1") if mid in comp else []
+        keys = final_rank(comp[mid], pool, lam, pw=6.0, lib_only=os.environ.get("LIB_ONLY") == "1", pub=(pubc or {}).get(mid), bonus=bonus) if mid in comp else []
         guesses = [smi[k] for k in keys] or ["CCO"]
         rows.append((mid, ";".join(guesses)))
+    OUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows, columns=["molecule_id", "smiles"]).to_csv(OUT / "submission.csv", index=False)
     print("escrito submission.csv", len(rows))
 
