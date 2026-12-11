@@ -158,7 +158,7 @@ def predict():
         nmass = {mid: float(np.nanmedian(tm.nmass.values[idx])) for mid, idx in tm.groupby("molecule_id").indices.items()}
         pubc = pubchem_candidates(os.environ["PUBCHEM_DIR"], nmass)
         for d in pubc.values():
-            for k, (s, _) in d.items(): smi.setdefault(k, s)
+            for k, v in d.items(): smi.setdefault(k, v[0])  # v = (smiles, bits[, pop])
         print("PubChem listo, bono", bonus, file=sys.stderr)
     sub = pd.read_csv(ROOT / "sample_submission.csv")
     rows = []
