@@ -93,8 +93,9 @@ def predict():
     extra = None
     if os.environ.get("MODEL_PT"):
         import fpmodel
-        extra = fpmodel.predict(fpmodel.load_model(os.environ["MODEL_PT"]), tmeta, tmz, tit, toff)
-        print("modelo cargado, w =", os.environ.get("MODEL_W", "0.5"), file=sys.stderr)
+        paths = [p for p in os.environ["MODEL_PT"].split(",") if p]  # varios modelos separados por coma
+        extra = np.mean([fpmodel.predict(fpmodel.load_model(p), tmeta, tmz, tit, toff) for p in paths], axis=0)  # promedio de modelos
+        print("modelos cargados:", len(paths), "w =", os.environ.get("MODEL_W", "0.5"), file=sys.stderr)
     comp = components(tmeta, to_csr(tmz, tit, toff, spread=True), meta.iloc[lib_rows],
                       to_csr(mz, it, off)[lib_rows], pool, extra_p=extra, w=float(os.environ.get("MODEL_W", 0.5)))
     smi = dict(zip(pool.key, pool.smiles))

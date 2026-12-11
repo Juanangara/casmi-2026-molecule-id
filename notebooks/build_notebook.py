@@ -41,9 +41,10 @@ assert train, "No encuentro train.parquet: agrega la competencia como Input"
 assert coco, "No encuentro coconut*.csv: agrega el dataset de COCONUT como Input"
 fps = glob.glob(f"{INPUT}/**/fps.npz", recursive=True)
 assert fps, "No encuentro fps.npz: agrega el dataset de fingerprints como Input"
-model = glob.glob(f"{INPUT}/**/fpmodel.pt", recursive=True)
-assert model, "No encuentro fpmodel.pt: agrega el dataset del modelo como Input"
-ENV = dict(os.environ, DATA_DIR=os.path.dirname(train[0]), COCONUT_CSV=coco[0], FPS_NPZ=fps[0], MODEL_PT=model[0], MODEL_W="0.5",
+model = sorted(glob.glob(f"{INPUT}/**/fpmodel*.pt", recursive=True))  # todos los modelos se promedian
+assert model, "No encuentro fpmodel*.pt: agrega el dataset de modelos como Input"
+print("modelos:", model)
+ENV = dict(os.environ, DATA_DIR=os.path.dirname(train[0]), COCONUT_CSV=coco[0], FPS_NPZ=fps[0], MODEL_PT=",".join(model), MODEL_W="0.5",
            ART_DIR=str(WORK / "artifacts"), OUT_DIR=str(WORK))
 print(ENV["DATA_DIR"], ENV["COCONUT_CSV"])""" + DIAG_LINE))
 

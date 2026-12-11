@@ -1,5 +1,5 @@
 """Mide si mezclar el modelo de fingerprint con el kNN mejora el MRR (escenarios A y B, ver pipeline.py).
-Uso: python eval_model.py fpmodel.pt   (necesita artifacts/comp_A.pkl y comp_B.pkl de `pipeline.py eval`)"""
+Uso: python eval_model.py fpmodel.pt[,otro.pt,...] (varios modelos se promedian)   (necesita artifacts/comp_A.pkl y comp_B.pkl de `pipeline.py eval`)"""
 import pickle, sys
 import numpy as np
 from common import ART
@@ -12,8 +12,7 @@ meta, mz, it, off = load("train")
 pool = build_pool(meta)
 qsel = (meta.ingest_lib == "enveda-np-examples").values
 q_rows = np.where(qsel & np.isfinite(meta.nmass.values))[0]
-model = fpmodel.load_model(sys.argv[1])
-P = fpmodel.predict(model, meta, mz, it, off, rows=q_rows)
+P = np.mean([fpmodel.predict(fpmodel.load_model(p), meta, mz, it, off, rows=q_rows) for p in sys.argv[1].split(",")], axis=0)
 mol = meta.inchikey14.values[q_rows]
 pm = {m: P[mol == m].mean(0) for m in np.unique(mol)}
 for name in "AB":
