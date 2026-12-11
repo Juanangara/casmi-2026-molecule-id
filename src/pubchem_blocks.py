@@ -1,19 +1,22 @@
 """Construye el pool de PubChem en bloques comprimidos ordenados por masa (para subirlo a Kaggle, ~GB).
 Entradas: artifacts/pubchem_cidmass.npz (pubchem_filter.py) + external/pubchem/CID-SMILES.gz
-Salida:   artifacts/pubchem_pool/blocks.bin + index.npz  (bloques de 4096 lineas 'masa<TAB>smiles', zlib)"""
+Salida:   artifacts/pubchem_pool2/blocks.bin + index.npz  (bloques de 4096 lineas 'masa<TAB>popularidad<TAB>smiles', zlib)
+Requiere artifacts/pubchem_pop.npz (pubchem_pop.py)"""
 import os, shutil, sys, time, zlib
 import numpy as np
 import pandas as pd
 from common import ART, ROOT
 
 PUB = ROOT / "external/pubchem"
-OUT = ART / "pubchem_pool"; TMP = OUT / "buckets"
+OUT = ART / "pubchem_pool2"; TMP = OUT / "buckets"
 BUCKET, BLOCK = 0.5, 4096
 
 
 def pass1():
     z = np.load(ART / "pubchem_cidmass.npz"); cid, mass = z["cid"], z["mass"]
     assert np.all(np.diff(cid) > 0), "cid no ordenado"
+    zp = np.load(ART / "pubchem_pop.npz"); j = np.searchsorted(zp["cid"], cid); j[j >= len(zp["cid"])] = 0
+    popfull = np.where(zp["cid"][j] == cid, zp["pop"][j], 0).astype(np.int64)
     TMP.mkdir(parents=True, exist_ok=True)
     buf, nbuf, t0, kept = {}, 0, time.time(), 0
 
@@ -30,7 +33,7 @@ def pass1():
         c = ch.cid.values
         idx = np.searchsorted(cid, c); idx[idx >= len(cid)] = len(cid) - 1
         ok = cid[idx] == c
-        m = mass[idx[ok]]; s = ch.smi.values[ok]
+        m = mass[idx[ok]]; s = ch.smi.values[ok]; pp = popfull[idx[ok]]
         bk = (m / BUCKET).astype(np.int64)
         kept += ok.sum()
         for b in np.unique(bk):
@@ -49,7 +52,7 @@ def pass2():
     pos = 0
     with open(OUT / "blocks.bin", "wb") as out:
         for fn in sorted(os.listdir(TMP)):
-            df = pd.read_csv(TMP / fn, sep="\t", header=None, names=["m", "s"], dtype={"m": np.float64, "s": str}, quoting=3, keep_default_na=False)
+            df = pd.read_csv(TMP / fn, sep="\t", header=None, names=["m", "p", "s"], dtype={"m": np.float64, "p": np.int64, "s": str}, quoting=3, keep_default_na=False)
             df = df.sort_values("m", kind="stable")
             for i in range(0, len(df), BLOCK):
                 part = df.iloc[i:i + BLOCK]

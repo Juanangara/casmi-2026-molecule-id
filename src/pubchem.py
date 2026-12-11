@@ -12,13 +12,14 @@ class PubchemPool:
         self.f = open(folder / "blocks.bin", "rb")
 
     def window(self, nmass, ppm=10):
-        """[(masa, smiles)] con |masa - nmass| <= ppm."""
+        """[(masa, smiles, popularidad)] con |masa - nmass| <= ppm."""
         lo, hi = nmass * (1 - ppm * 1e-6), nmass * (1 + ppm * 1e-6)
         a = int(np.searchsorted(self.last, lo, side="left")); b = int(np.searchsorted(self.first, hi, side="right"))
         out = []
         for i in range(a, b):
             self.f.seek(int(self.off[i])); raw = zlib.decompress(self.f.read(int(self.ln[i]))).decode()
             for line in raw.split("\n"):
-                m, s = line.split("\t", 1)
-                if lo <= float(m) <= hi: out.append((float(m), s))
+                f = line.split("\t", 2)
+                m, pop, s = (f[0], int(f[1]), f[2]) if len(f) == 3 else (f[0], 0, f[1])
+                if lo <= float(m) <= hi: out.append((float(m), s, pop))
         return out

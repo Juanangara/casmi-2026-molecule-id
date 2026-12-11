@@ -15,7 +15,7 @@ Draft to post in the competition Discussion (to be posted by the participant, no
 |---|---|---|
 | COCONUT 2.0 (Zenodo 13897048, `coconut-10-2024.csv`) | candidate structures | CC0 1.0 |
 | PubChem Compound: `CID-Mass.gz`, `CID-SMILES.gz` (NCBI FTP `Extras/`) | candidate structures (neutral, 150-1200 Da, CHNOPS + halogens) | public domain |
-| PubChem Compound: `CID-Synonym-filtered.gz`, `CID-MeSH` (only if used) | popularity prior | public domain |
+| PubChem Compound: `CID-Synonym-filtered.gz` (NCBI FTP `Extras/`) | popularity prior (number of synonyms per CID) | public domain |
 | RDKit 2026.9.x wheels (PyPI) | InChIKey, Morgan fingerprints | BSD-3-Clause |
 
 ## Tools

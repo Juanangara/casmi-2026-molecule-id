@@ -73,7 +73,11 @@ def pubchem_candidates(folder, nmass, ncpu=None):
         return pickle.load(open(cache, "rb"))
     from candfp import work
     pp = PubchemPool(folder)
-    smis = {m: sorted({s for _, s in pp.window(nm)}) for m, nm in nmass.items()}
+    win = {m: pp.window(nm) for m, nm in nmass.items()}
+    popof = {}
+    for v in win.values():
+        for _, s, q in v: popof[s] = q
+    smis = {m: sorted({s for _, s, _q in v}) for m, v in win.items()}
     allsmi = sorted({s for v in smis.values() for s in v})
     print("PubChem: candidatos unicos", len(allsmi), "mediana por molecula", int(np.median([len(v) for v in smis.values()])), file=sys.stderr, flush=True)
     chunks = [allsmi[i:i + 5000] for i in range(0, len(allsmi), 5000)]
@@ -88,7 +92,9 @@ def pubchem_candidates(folder, nmass, ncpu=None):
         d = {}
         for s in v:
             k, b = res[s]
-            if k is not None and k not in d: d[k] = (s, b)
+            if k is None: continue
+            if k not in d: d[k] = (s, b, popof[s])
+            elif popof[s] > d[k][2]: d[k] = (d[k][0], d[k][1], popof[s])
         out[m] = d
     if cache:
         pickle.dump(out, open(cache, "wb"))
