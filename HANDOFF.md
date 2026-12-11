@@ -165,3 +165,24 @@ Re-ejecutar nuestro pipeline con el pool nuevo y popularidad: `PUBCHEM_DIR=pubch
 3. Lo que gane en cualquiera de los dos se inyecta en el fork como **celdas añadidas al final**, con el rank 1 protegido, sin editar celdas existentes.
 4. **Nunca** dejar nuestro notebook propio como selección final salvo que supere al fork en una medición real: hoy 0.229 frente a 0.532.
 5. Límites de tiempo: cierre 14-dic 11:59 PM UTC; ≈ 15–20 h de GPU de Kaggle disponibles según el usuario; 5 envíos/día.
+
+---
+
+## 12. Resultados de las validaciones del 11/12-dic y plan listo para mañana
+
+### Validaciones hechas (np-examples ocultas, escenario B, `src/eval_pop.py`)
+- **Ensamble de los 4 modelos `fp_model/*` frente al modelo único `fpmodel.pt`**: sin mejora (con bono 0.05, V1: w=0.8 0.668 vs 0.664; w=1.6 0.729 vs 0.731; w=2.4 0.742 vs 0.743). Con la popularidad dominando el ranking, afinar el modelo de huellas pesa poco. **Descartado.** Logs: `artifacts/eval_pop_ens4.log`.
+- **Bono "estricto"** (`KNOWN_MODE=strict`: solo COCONUT y librerías distintas de `enveda-180`; 543 059 de 723 712 conocidos): con popularidad, el bono a lo conocido **perjudica** si la verdad no es conocida (V1, w=1.0: bono 0 → 0.707, bono 0.05 → 0.682, bono 0.2 → 0.566) y casi no ayuda si lo es (V2: 0.707 → 0.715 → 0.733). Conclusión: con popularidad activa, un bono pequeño o cero es lo robusto. El modo estricto **no está implementado en `pipeline.py`** (solo en `eval_pop.py`); no vale la pena por ahora. Log: `artifacts/eval_pop_strict.log`.
+- Recordatorio del sesgo: estas cifras están infladas porque las verdades de np-examples son famosas (§6).
+
+### Notebook listo para el experimento controlado de mañana
+- `notebooks/casmi_submission.ipynb` ya regenerado con `BUILD_POPW=1.0` (`python notebooks/build_notebook.py` con esa variable de entorno). Incrusta `src/*.py` actuales (incluido `pipeline.py` con `popw`), usa `PUB_BONUS=0.05` (**igual que el 0.205**, para que la única diferencia sea la popularidad) y `PUB_POPW=1.0`.
+- Entradas que necesita en Kaggle: la competencia; dataset COCONUT (`coconut*.csv`); dataset con `fps.npz`; dataset de modelos `fpmodel*.pt` (todos los que haya ahí se promedian); wheels de rdkit; y **el pool nuevo**: subir la carpeta `artifacts/pubchem_pool2/` (`blocks.bin` + `index.npz`, 1.22 GB) como dataset nuevo. **Quitar el dataset del pool viejo** de las entradas: el notebook busca `blocks.bin` con glob y tomaría el primero que encuentre.
+- Solo CPU (no hace falta GPU); la versión anterior tardó ~32 min.
+- Lectura del resultado: comparar con **0.205** (mismo pipeline sin popularidad). ≥ 0.30 → la popularidad transfiere al test real; ≈ 0.2 → aporte pequeño.
+- Antes de enviar, ver el log del commit: debe decir "PubChem listo, bono 0.05" y no mostrar errores; el chequeo final del notebook valida el formato.
+
+### Orden sugerido de los 5 envíos de mañana (ajustar según resultados)
+1. Experimento controlado de popularidad (arriba).
+2. Según (1): si transfiere, variante propia con `PUB_BONUS=0.0` y/o `PUB_POPW` mayor; si no, no gastar más envíos del camino propio.
+3. Reservar los demás para variantes del fork (celdas añadidas al final, rank 1 protegido, ver §7 y §11). Seleccionar finales por validación y diversidad, no por el público.

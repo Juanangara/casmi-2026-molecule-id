@@ -1,10 +1,12 @@
 """Genera casmi_submission.ipynb embebiendo los archivos de src/ (un solo codigo para local y Kaggle).
 Uso: python notebooks/build_notebook.py"""
 import json
+import os
 import sys
 from pathlib import Path
 
 DIAG = "diag" in sys.argv
+POPW = os.environ.get("BUILD_POPW", "0")  # peso del prior de popularidad de PubChem (0 = apagado)
 DIAG_LINE = (chr(10) + 'ENV["LIB_ONLY"] = "1"  # DIAGNOSTICO: solo libreria') if DIAG else ""
 
 HERE = Path(__file__).resolve().parent
@@ -54,9 +56,9 @@ except ImportError:  # Kaggle no trae rdkit y no hay internet: se instala desde 
     assert whl, f"No hay wheel de rdkit para Python {sys.version_info.major}.{sys.version_info.minor}: agrega el dataset de wheels"
     subprocess.run([sys.executable, "-m", "pip", "install", "--no-index", "--no-deps", whl[0]], check=True)
 import rdkit; print("rdkit", rdkit.__version__)
-ENV = dict(os.environ, DATA_DIR=os.path.dirname(train[0]), COCONUT_CSV=coco[0], FPS_NPZ=fps[0], MODEL_PT=",".join(model), PUBCHEM_DIR=os.path.dirname(pub[0]), PUB_BONUS="0.05", MODEL_W="0.5",
+ENV = dict(os.environ, DATA_DIR=os.path.dirname(train[0]), COCONUT_CSV=coco[0], FPS_NPZ=fps[0], MODEL_PT=",".join(model), PUBCHEM_DIR=os.path.dirname(pub[0]), PUB_BONUS="0.05", PUB_POPW="%s", MODEL_W="0.5",
            ART_DIR=str(WORK / "artifacts"), OUT_DIR=str(WORK))
-print(ENV["DATA_DIR"], ENV["COCONUT_CSV"])""" + DIAG_LINE))
+print(ENV["DATA_DIR"], ENV["COCONUT_CSV"])""" % POPW + DIAG_LINE))
 
 cells.append(code("""import subprocess, sys, time
 def run(*args):

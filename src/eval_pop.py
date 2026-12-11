@@ -11,6 +11,11 @@ import fpmodel
 
 meta, mz, it, off = load("train"); pool = build_pool(meta)
 known = set(pool.key.values)
+import os
+if os.environ.get("KNOWN_MODE") == "strict":  # bono solo a COCONUT y a librerias distintas de enveda-180 (sinteticas)
+    tk = set(meta.inchikey14.values); non180 = set(meta.inchikey14.values[(meta.ingest_lib != "enveda-180").values])
+    known = {k for k in known if (k not in tk) or (k in non180)}
+    print("known estricto:", len(known), "de", len(pool), flush=True)
 q_rows = np.where((meta.ingest_lib == "enveda-np-examples").values & np.isfinite(meta.nmass.values))[0]
 mol = meta.inchikey14.values[q_rows]
 P = np.mean([fpmodel.predict(fpmodel.load_model(p), meta, mz, it, off, rows=q_rows) for p in sys.argv[1].split(",")], axis=0)
