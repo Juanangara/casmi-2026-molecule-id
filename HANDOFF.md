@@ -186,3 +186,28 @@ Re-ejecutar nuestro pipeline con el pool nuevo y popularidad: `PUBCHEM_DIR=pubch
 1. Experimento controlado de popularidad (arriba).
 2. Según (1): si transfiere, variante propia con `PUB_BONUS=0.0` y/o `PUB_POPW` mayor; si no, no gastar más envíos del camino propio.
 3. Reservar los demás para variantes del fork (celdas añadidas al final, rank 1 protegido, ver §7 y §11). Seleccionar finales por validación y diversidad, no por el público.
+
+---
+
+## 13. RESULTADO del experimento controlado de popularidad (11-dic): NO transfiere
+
+- `casmi-pubchem-pool2 - version-2` (nuestro pipeline + pool2 + `PUB_POPW=1.0`, `PUB_BONUS=0.05`): **0.194 público**, frente a **0.205** del mismo pipeline sin popularidad. Diferencia dentro del ruido (±0.03): efecto **neutro o ligeramente negativo**. No se acerca al ≥0.30 que habría confirmado la idea.
+- **Conclusión**: el prior de popularidad de PubChem (sinónimos por CID) **no sirve en nuestro pipeline propio**. Las verdades del test no se parecen a las de np-examples en popularidad (allí mediana 107 y nunca 0).
+- **Lección general (importante)**: **np-examples NO es representativo de las clases 2 y 3 del test.** Cualquier validación local de candidatos de PubChem sobre np-examples (`eval_pubchem.py`, `eval_pop.py`, y los resultados de §6 y §12) está sesgada hacia moléculas famosas y **sobreestima** mucho. Sirve para clase 1 (bibliotecas) y para comparar variantes de forma relativa, no para estimar el puntaje.
+- **Camino propio cerrado**: no gastar más envíos en variantes del pipeline propio con PubChem (bono/peso de popularidad, slots protegidos, ensamble de modelos): todo se validó con ese sesgo. Quedó descartado el ensamble de 4 modelos (sin mejora) y el bono "estricto" (no implementado).
+- Otro aprendizaje de la ejecución: la corrida oficial del pipeline propio con PubChem tarda ~31 min en el commit (la mayor parte, rdkit sobre ~5 M de candidatos únicos).
+- Bug corregido durante el proceso (commit `8aeb77d`): `predict` esperaba tuplas de 2 campos tras pasar a 3 `(smiles, bits, pop)`. Ya corregido y probado de punta a punta en local.
+
+### Estado actual de los envíos (11-dic)
+| Envío | Público |
+|---|---|
+| Fork cosmorin (Twelve-Model Rank 2–25 Fusion) | **0.532** (mejor; seleccionar como final) |
+| Pipeline propio sin PubChem | 0.229 |
+| Pipeline propio + PubChem | 0.205 |
+| Pipeline propio + PubChem + popularidad (w=1.0) | 0.194 |
+
+### Qué queda por hacer (plan revisado)
+1. **El 0.532 es el activo principal.** Seleccionarlo como una de las 2 finales (si no está ya).
+2. **Buscar mejoras en el propio stack público**, no en el pipeline propio. Opciones: (a) vigilar la pestaña Code por notebooks públicos con puntaje > 0.532 (las reglas permiten compartir y bifurcar código); (b) variantes del fork con cambios pequeños y justificados (p. ej. umbrales del escudo de librería, número de candidatos por capa), evaluadas con cuidado: el público de ~124 moléculas mueve +0.004 por cada 2→1, y el ruido hacia el privado es mayor.
+3. **Segunda selección final**: una variante diversa del stack (no una copia idéntica, que empata) o el mismo 0.532 si no hay una variante con respaldo.
+4. Los activos locales (`pubchem_pool2`, `pubchem_pop.npz`, `eval_pop.py`) quedan como material de referencia; su valor en el test real resultó nulo para el pipeline propio.
