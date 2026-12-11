@@ -211,3 +211,22 @@ Re-ejecutar nuestro pipeline con el pool nuevo y popularidad: `PUBCHEM_DIR=pubch
 2. **Buscar mejoras en el propio stack público**, no en el pipeline propio. Opciones: (a) vigilar la pestaña Code por notebooks públicos con puntaje > 0.532 (las reglas permiten compartir y bifurcar código); (b) variantes del fork con cambios pequeños y justificados (p. ej. umbrales del escudo de librería, número de candidatos por capa), evaluadas con cuidado: el público de ~124 moléculas mueve +0.004 por cada 2→1, y el ruido hacia el privado es mayor.
 3. **Segunda selección final**: una variante diversa del stack (no una copia idéntica, que empata) o el mismo 0.532 si no hay una variante con respaldo.
 4. Los activos locales (`pubchem_pool2`, `pubchem_pop.npz`, `eval_pop.py`) quedan como material de referencia; su valor en el test real resultó nulo para el pipeline propio.
+
+---
+
+## 14. Sesión del 11-dic (tarde): leaderboard real y celda WEAKFILL
+
+### Leaderboard público (visto el 11-dic)
+- 1.º **0.591**, 2.º–4.º 0.578–0.575, 10.º 0.560, ~50.º 0.545. Nuestro 0.532 ≈ puesto 300 (hay ~7 285 equipos).
+- **No hay notebooks públicos por encima de 0.532** (solo copias del mismo stack en 0.531–0.532). El tutorial de novo de los hosts puntúa 0.000 → de novo descartado.
+- Empates: Kaggle ordena por fecha de envío → una copia idéntica queda debajo de las copias anteriores. Hace falta una variante distinta.
+- Hilo 745715 (IDs que "filtraban" respuestas): staff dice que no hay solapamiento de IDs. No tocar.
+- El usuario ya seleccionó el 0.532 como final y publicó la divulgación de datos externos.
+
+### Celda WEAKFILL (`notebooks/weakfill_cell.py`)
+- Se pega como **última celda** del fork (después de "Final checks"). No edita celdas existentes.
+- Idea: según los sondeos citados en la celda STRAT del stack, en el grupo débil la respuesta está en rank 1 o ausente; los puestos 2–25 valen ≈0.001. La celda conserva los puestos 1..3 y re-ordena 4..25 con candidatos de todo lo que el stack consideró (lista actual, snapshots `submission*.csv`, `e004_candidate_inputs.json`, `analog_cands.json`), filtrados a ±15 ppm (solo los nuevos) y puntuados con nuestro MLP espectro→huella (`fpmodel.pt`).
+- Seguridad: no toca rank 1 ni listas no débiles (asserts); ante error, falta de tiempo (corte 8.90 h) o falta del modelo, deja `submission.csv` intacto.
+- Probado en local (simulación): 0 cambios en rank 1/top-3/listas no débiles; control positivo readmite candidatos válidos; ~1 min en CPU para 200 moléculas.
+- Requiere añadir como Input el dataset propio que contiene `fpmodel.pt`.
+- Lectura del envío: solo cambian puestos 4–25 de listas débiles, así que la diferencia contra 0.532 se debe solo a eso. Igual a 0.532 es ambiguo (sin aciertos en el público o la celda no corrió por tiempo; los logs de la reejecución no son visibles).
