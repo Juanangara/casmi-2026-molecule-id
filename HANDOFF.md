@@ -123,3 +123,45 @@ Ignorado por git: `lo-que-vi-en-discussion.txt` (notas copiadas de Discussion), 
 4. Si se decide probar popularidad/pool en Kaggle: el usuario sube `pubchem_pool2` como dataset; construir notebook con `PUB_POPW≈1.0`; validar antes de enviar.
 5. Usuario: publicar `EXTERNAL_DATA_DISCLOSURE.md` (opcional buscar el hilo oficial de divulgación).
 6. Antes del 14-dic 11:59 PM UTC: fijar las 2 selecciones finales.
+
+---
+
+## 11. Pregunta del usuario: ¿por qué no seguir subiendo desde NUESTRO notebook (0.229) en vez del fork de 0.532?
+
+Contexto: según el usuario, nuestro propio camino pasó de **0.141 a 0.229** (el detalle de esa mejora no está en este documento; mirar la tabla de métodos de `README.md` y el historial de git). La pregunta legítima es si se puede seguir mejorando ese notebook propio, o con otra vía distinta, en lugar de depender del fork.
+
+**Respuesta corta: sí se puede, y conviene hacer una parte de ese camino. Pero no alcanza por sí solo para llegar a ~0.53 en 2–3 días.** Por eso el plan es **híbrido**: usar el fork como base y meter en él lo que nuestro camino propio demuestre que funciona.
+
+### Dónde está la brecha (estimación aproximada, no medida)
+- Clase 1 (en bibliotecas) ≈ 17 % del test. Nuestro retrieval rinde ≈ 0.895 MRR ahí (validación np-examples) → aporta ≈ 0.15 al total.
+- Nuestro 0.229 implica ≈ 0.08–0.09 de MRR en el 83 % restante (clases 2 y 3).
+- El 0.532 del stack, si también rinde ≈ 0.9 en clase 1, implica ≈ 0.45 en el 83 % restante.
+- Conclusión: **la brecha entera (0.229 → 0.532) está en las clases 2 y 3**, es decir, en elegir bien entre miles de candidatos de PubChem/COCONUT y en generar candidatos. En clase 1 ya estamos al nivel.
+- Supuestos frágiles: la proporción 17 % viene del análisis del test; el stack podría rendir distinto en clase 1.
+
+### Por qué el notebook propio se queda corto hoy
+- Rerank por huella (MLP/kNN) + coseno de librería, con pesos fijados a mano (`r^6 + 2f`). Hace falta algo más fino para discriminar entre miles de candidatos de la misma masa.
+- Con PubChem **sin** popularidad el puntaje bajó (0.205): los candidatos nuevos desplazaron respuestas buenas de COCONUT/train y el ranking no distinguía.
+- El stack público añade lo que a nosotros nos falta: simuladores neuronales de espectro por candidato (ICEBERG/GLACIER), 8 puntuadores autoentrenados, nivel virtual de 47.7 M estructuras, canal de análogos, priors de popularidad. Replicar todo eso desde cero en 2–3 días con ~15–20 h de GPU es poco realista.
+
+### Qué SÍ podemos hacer desde nuestro notebook propio (y es barato)
+
+**Experimento controlado recomendado (1 envío, ~35 min de CPU, sin GPU):**
+Re-ejecutar nuestro pipeline con el pool nuevo y popularidad: `PUBCHEM_DIR=pubchem_pool2`, `PUB_POPW≈1.0`, `PUB_BONUS=0.05`.
+- Se compara **solo contra el 0.205** (mismo pipeline sin popularidad). La diferencia aísla el efecto real de la popularidad **en el test verdadero**.
+- Resuelve la duda clave: la validación local (0.36 → 0.70) está inflada por selección (verdades famosas, pop mediana 107). El test real dirá cuánto de eso transfiere.
+- Requiere que el usuario suba `artifacts/pubchem_pool2` (1.2 GB) como dataset de Kaggle (ya se hizo algo equivalente con el pool anterior). El notebook previo de PubChem tardó ≈ 32 min.
+- Interpretación: si 0.205 → ≥ 0.30, la popularidad es una señal fuerte y vale la pena llevarla al stack; si se queda ≈ 0.2, el aporte real es pequeño y no gastamos más tiempo ahí.
+
+**Otras mejoras del camino propio (por orden de valor esperado):**
+1. Ensamblar los 4 modelos `fp_model/fpmodel_{a,b,c,d}*.pt` (hoy se usa uno) y ajustar `MODEL_W`.
+2. **Learning-to-rank** en vez de pesos a mano: entrenar un ranker pequeño (regresión logística / árboles) sobre rasgos por candidato (coseno de librería, similitud de huella, popularidad, error de masa, origen del candidato: train/COCONUT/PubChem). Ojo: entrenarlo con np-examples hereda el sesgo de popularidad; usar regularización y no confiar en el nivel absoluto.
+3. Calibrar el bono de lo conocido excluyendo las sintéticas `enveda-180` (hoy el bono las trata como conocidas).
+4. Más cobertura de candidatos (COCONUT completo + PubChem filtrado) con control de hacinamiento.
+
+### Cómo se conectan los dos caminos (plan híbrido)
+1. Lanzar el experimento controlado (arriba). Cuesta 1 envío y da información real.
+2. En paralelo, medir cobertura de clase 2 del stack con `diag_audits.json` (§7.1).
+3. Lo que gane en cualquiera de los dos se inyecta en el fork como **celdas añadidas al final**, con el rank 1 protegido, sin editar celdas existentes.
+4. **Nunca** dejar nuestro notebook propio como selección final salvo que supere al fork en una medición real: hoy 0.229 frente a 0.532.
+5. Límites de tiempo: cierre 14-dic 11:59 PM UTC; ≈ 15–20 h de GPU de Kaggle disponibles según el usuario; 5 envíos/día.
