@@ -15,7 +15,12 @@ for _k, _v in dict(WF_ON=True,
                    WF_MAX_CANDS=400,   # candidatos maximos por molecula a puntuar
                    WF_PPM=15.0,        # tolerancia de masa para candidatos NUEVOS
                    WF_DEADLINE_H=8.90, # no empezar ni continuar pasada esta hora de sesion
-                   WF_MIN_LEFT_S=240).items():
+                   WF_MIN_LEFT_S=240,
+                   WF_PUBCHEM=False,   # anadir los mejores candidatos de la ventana COMPLETA de PubChem (+-10 ppm) segun el MLP
+                   WF_PC_TOP=40,       # candidatos de PubChem que entran a competir por molecula
+                   WF_PC_PPM=10.0,
+                   WF_PC_DEADLINE_H=8.75,  # no abrir ventanas de PubChem pasada esta hora de sesion
+                   WF_PC_DIR='').items():  # carpeta con blocks.bin/index.npz (vacio = buscar en /kaggle/input)
     globals().setdefault(_k, _v)
 
 
@@ -155,6 +160,57 @@ def _weakfill(work='/kaggle/working'):
         return out
 
     gen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=NB)
+    pc = None
+    if WF_PUBCHEM:
+        try:
+            import zlib, sys as _sys, multiprocessing as _mp
+            from pathlib import Path as _P
+            blk = [WF_PC_DIR + '/blocks.bin'] if WF_PC_DIR else sorted(glob.glob('/kaggle/input/**/blocks.bin', recursive=True))
+            assert blk and os.path.exists(blk[0]), 'PubChem pool (blocks.bin) not found'
+            folder = os.path.dirname(blk[0])
+            z = np.load(os.path.join(folder, 'index.npz'))
+            pc = dict(first=z['first'], last=z['last'], off=z['off'], ln=z['ln'], f=open(blk[0], 'rb'))
+            wdir = os.path.join(work, '_wf_pc'); os.makedirs(wdir, exist_ok=True)
+            open(os.path.join(wdir, '_wf_pcworker.py'), 'w').write(
+                "import numpy as np\n"
+                "def work(smis):\n"
+                "    from rdkit import Chem, RDLogger\n"
+                "    from rdkit.Chem import rdFingerprintGenerator\n"
+                "    RDLogger.DisableLog('rdApp.*')\n"
+                "    gen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)\n"
+                "    out = []\n"
+                "    for s in smis:\n"
+                "        m = Chem.MolFromSmiles(s)\n"
+                "        if m is None:\n"
+                "            out.append(None); continue\n"
+                "        try:\n"
+                "            out.append((Chem.MolToInchiKey(m)[:14], np.array(gen.GetFingerprint(m).GetOnBits(), dtype=np.int16)))\n"
+                "        except Exception:\n"
+                "            out.append(None)\n"
+                "    return out\n")
+            if wdir not in _sys.path: _sys.path.insert(0, wdir)
+            import _wf_pcworker
+            try:
+                pc['pool'] = _mp.get_context('fork').Pool(max(1, os.cpu_count() or 1))
+            except ValueError:  # Windows (sin fork): en el mismo proceso, solo para pruebas locales
+                pc['pool'] = type('_P', (), {'map': staticmethod(lambda f, xs: [f(x) for x in xs]), 'close': staticmethod(lambda: None)})()
+            pc['work'] = _wf_pcworker.work
+            audit_pc = dict(pc_windows=0, pc_added=0, pc_seconds=0.0)
+        except Exception as exc:
+            print('[weakfill] PubChem window unavailable:', repr(exc), flush=True)
+            pc = None
+
+    def pc_window(nm):  # [(smiles)] de PubChem con |masa - nm| <= WF_PC_PPM
+        lo, hi = nm * (1 - WF_PC_PPM * 1e-6), nm * (1 + WF_PC_PPM * 1e-6)
+        a = int(np.searchsorted(pc['last'], lo, side='left')); b = int(np.searchsorted(pc['first'], hi, side='right'))
+        out = []
+        for i in range(a, b):
+            pc['f'].seek(int(pc['off'][i])); raw = zlib.decompress(pc['f'].read(int(pc['ln'][i]))).decode()
+            for line in raw.split('\n'):
+                f = line.split('\t', 2)
+                m, smi = (f[0], f[2]) if len(f) == 3 else (f[0], f[-1])
+                if lo <= float(m) <= hi: out.append(smi)
+        return out
     cache = {}
 
     def info(s):  # (inchikey14, bits, exact mass) o None
@@ -205,6 +261,22 @@ def _weakfill(work='/kaggle/working'):
                     seen_k.add(v[0])
                     f = float(p[v[1]].sum() / (pn * np.sqrt(max(len(v[1]), 1))))
                     cands[s] = (f, was_listed, order); order += 1
+            if pc is not None and time.time() < nb_t0 + WF_PC_DEADLINE_H * 3600:
+                t1 = time.time()
+                smis = [x for x in pc_window(float(np.median(nmass[mid]))) if x not in cands]
+                chunks = [smis[i:i + 500] for i in range(0, len(smis), 500)]
+                res = [r for part in pc['pool'].map(pc['work'], chunks) for r in part]
+                sc, seen_pc = [], set()
+                for smi, r in zip(smis, res):
+                    if r is None or r[0] in seen_k or r[0] in seen_pc:
+                        continue
+                    seen_pc.add(r[0])
+                    sc.append((float(p[r[1].astype(np.int64)].sum() / (pn * np.sqrt(max(len(r[1]), 1)))), smi, r[0]))
+                sc.sort(key=lambda t: -t[0])
+                for f, smi, k in sc[:WF_PC_TOP]:
+                    seen_k.add(k); cands[smi] = (f, False, 100000 + order); order += 1
+                audit_pc['pc_windows'] += 1; audit_pc['pc_added'] += min(len(sc), WF_PC_TOP)
+                audit_pc['pc_seconds'] += time.time() - t1
             ranked = sorted(cands.items(), key=lambda kv: (-kv[1][0], kv[1][2]))
             if WF_MODE == 'fuse':  # promedio de la posicion en el orden del stack (lista y luego fuentes) y en nuestro orden
                 pm = {s: i for i, (s, _) in enumerate(ranked)}
@@ -219,6 +291,8 @@ def _weakfill(work='/kaggle/working'):
         except Exception:
             audit['errors'] += 1
 
+    if pc is not None:
+        pc['pool'].close(); audit.update({k: round(v, 1) if isinstance(v, float) else v for k, v in audit_pc.items()})
     if dry:
         audit['would_change'] = sum(1 for m, l in new_lists.items() if ';'.join(l) != cur[m])
         audit['seconds'] = round(time.time() - t0, 1)
