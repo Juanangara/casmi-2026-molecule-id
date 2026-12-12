@@ -6,12 +6,17 @@
 # considero (listas actuales, snapshots, e004_candidate_inputs.json, analogos), puntuados por nuestro MLP espectro->huella
 # Morgan (entrenado solo con train.parquet). Nunca toca el rank 1 ni las listas no debiles.
 # Seguridad: cualquier error, falta de tiempo o falta del modelo -> submission.csv queda exactamente igual.
-WF_ON = True
-WF_KEEP = 3                 # puestos del stack que se conservan tal cual (incluye el rank 1)
-WF_MAX_CANDS = 400          # candidatos maximos por molecula a puntuar
-WF_PPM = 15.0               # tolerancia de masa para candidatos NUEVOS (los que ya estaban en la lista no se filtran)
-WF_DEADLINE_H = 8.90        # no empezar ni continuar pasada esta hora de sesion
-WF_MIN_LEFT_S = 240         # segundos minimos libres para arrancar
+# Configuracion: si la celda visible ya definio alguna variable (p. ej. WF_KEEP = 1), se respeta.
+for _k, _v in dict(WF_ON=True,
+                   WF_KEEP=3,          # puestos del stack que se conservan tal cual (incluye el rank 1)
+                   WF_GROUP='weak',    # 'weak' = grupo debil del stack | 'nolib' = toda lista sin libreria >= WF_LIB_TAU
+                   WF_LIB_TAU=0.825,   # umbral de libreria para WF_GROUP='nolib'
+                   WF_MODE='mlp',      # 'mlp' = orden por nuestro modelo | 'fuse' = promedio de posiciones stack + modelo
+                   WF_MAX_CANDS=400,   # candidatos maximos por molecula a puntuar
+                   WF_PPM=15.0,        # tolerancia de masa para candidatos NUEVOS
+                   WF_DEADLINE_H=8.90, # no empezar ni continuar pasada esta hora de sesion
+                   WF_MIN_LEFT_S=240).items():
+    globals().setdefault(_k, _v)
 
 
 def _weakfill(work='/kaggle/working'):
@@ -34,6 +39,13 @@ def _weakfill(work='/kaggle/working'):
         print('[weakfill] skipped: _weak_group not defined', flush=True)
         return
     weak = set(map(str, wg(work)))
+    if WF_GROUP == 'nolib':  # todas las listas sin coincidencia de libreria (incluye modo negativo)
+        try:
+            ev = pd.read_parquet(os.path.join(work, 'frozen_candidate_evidence.parquet'), columns=['molecule_id', 'library_max'])
+            lm = ev.groupby(ev.molecule_id.astype(str)).library_max.max().to_dict()
+            weak = weak | {str(m) for m in sub.molecule_id.astype(str) if not lm.get(str(m), 0.0) >= WF_LIB_TAU}
+        except Exception:
+            print('[weakfill] nolib group unavailable: using the weak group', flush=True)
     ids = [str(m) for m in sub.molecule_id]
     todo = [m for m in ids if m in weak]
     if not todo:
@@ -156,7 +168,7 @@ def _weakfill(work='/kaggle/working'):
 
     # --- 5. re-orden de los puestos WF_KEEP+1..25 ---
     cur = dict(zip(ids, sub.smiles))
-    new_lists, audit = {}, dict(weak=len(todo), changed=0, new_entries=0, kept_entries=0, timeout=False, errors=0)
+    new_lists, audit = {}, dict(keep=WF_KEEP, group=WF_GROUP, mode=WF_MODE, weak=len(todo), changed=0, new_entries=0, kept_entries=0, timeout=False, errors=0)
     for mid in todo:
         if time.time() > deadline:
             audit['timeout'] = True
@@ -191,6 +203,9 @@ def _weakfill(work='/kaggle/working'):
                     f = float(p[v[1]].sum() / (pn * np.sqrt(max(len(v[1]), 1))))
                     cands[s] = (f, was_listed, order); order += 1
             ranked = sorted(cands.items(), key=lambda kv: (-kv[1][0], kv[1][2]))
+            if WF_MODE == 'fuse':  # promedio de la posicion en el orden del stack (lista y luego fuentes) y en nuestro orden
+                pm = {s: i for i, (s, _) in enumerate(ranked)}
+                ranked = sorted(cands.items(), key=lambda kv: (kv[1][2] + pm[kv[0]], kv[1][2]))
             tail = [s for s, _ in ranked[:25 - WF_KEEP]]
             out = head + tail
             if len(out) < len(lst):          # nunca acortar una lista
