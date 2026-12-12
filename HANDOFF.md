@@ -233,3 +233,17 @@ Re-ejecutar nuestro pipeline con el pool nuevo y popularidad: `PUBCHEM_DIR=pubch
 - **Límite de Kaggle: el código fuente del notebook debe pesar < 1 MB.** El stack ya ocupa ~1 011 700 bytes. Con las 6 celdas de diagnóstico + WEAKFILL sin comprimir se pasó. Solución aplicada: se quitaron las 6 celdas de diagnóstico y WEAKFILL se pega comprimida (`notebooks/weakfill_cell_packed.py`, 4 945 bytes, LZMA+base85 con SHA256; mismo resultado que la versión legible en la simulación).
 - Version 2 del fork ("v2 weakfill ranks 4-25") lanzada el 11-dic con el input `juanangarita17/fpmodel-pt`. Pendiente: revisar en el log la línea `[weakfill] applied` y hacer Submit.
 - El aviso de nuevos Términos de Servicio de Kaggle no se aceptó (decisión del usuario).
+
+### Ronda 1 de variantes (preparada el 11-dic, envíos el 12-dic desde las 00:00 UTC)
+Hallazgos que la motivan: el stack ya busca en 105.9 M estructuras de PubChem (dataset dmitriigluzdov "CASMI26 Public Models and Candidate Sets", `pubchem_tier__pc_*.npy`) → nuestro pool de 114 M no añade cobertura (palanca descartada). Las listas procesadas ya tienen 25 entradas y 0 duplicados de métrica → no hay huecos gratis fuera del grupo débil.
+Todas comparan contra 0.532 y cambian UNA cosa (celdas en `notebooks/packed/`, generadas con `notebooks/pack_weakfill.py`):
+
+| Versión | Celda | Cambio | Riesgo |
+|---|---|---|---|
+| v2 | WEAKFILL (k3) | grupo débil, conserva 1-3, re-ordena 4-25 con nuestro MLP | mínimo (≈0.001 máx.) |
+| v3 | `weakfill_k1` | igual pero conserva solo rank 1 (re-ordena 2-25) | bajo |
+| v4 | `weakfill_nolib` | k3 sobre TODA lista sin librería ≥0.825 (incluye modo negativo) | bajo-medio |
+| v5 | `weakfill_fuse` | k3, orden = promedio de posiciones stack + MLP | mínimo |
+
+- Kaggle permite solo **2 commits de GPU simultáneos** (GPU session cap). Lanzarlos de dos en dos.
+- Lectura: si alguna sube sobre 0.532, la siguiente ronda combina lo mejor (p. ej. k1 + nolib). Si todas dan 0.532, la palanca es nula en el público y se cambia de enfoque.
