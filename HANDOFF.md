@@ -230,3 +230,6 @@ Re-ejecutar nuestro pipeline con el pool nuevo y popularidad: `PUBCHEM_DIR=pubch
 - Probado en local (simulación): 0 cambios en rank 1/top-3/listas no débiles; control positivo readmite candidatos válidos; ~1 min en CPU para 200 moléculas.
 - Requiere añadir como Input el dataset propio que contiene `fpmodel.pt`.
 - Lectura del envío: solo cambian puestos 4–25 de listas débiles, así que la diferencia contra 0.532 se debe solo a eso. Igual a 0.532 es ambiguo (sin aciertos en el público o la celda no corrió por tiempo; los logs de la reejecución no son visibles).
+- **Límite de Kaggle: el código fuente del notebook debe pesar < 1 MB.** El stack ya ocupa ~1 011 700 bytes. Con las 6 celdas de diagnóstico + WEAKFILL sin comprimir se pasó. Solución aplicada: se quitaron las 6 celdas de diagnóstico y WEAKFILL se pega comprimida (`notebooks/weakfill_cell_packed.py`, 4 945 bytes, LZMA+base85 con SHA256; mismo resultado que la versión legible en la simulación).
+- Version 2 del fork ("v2 weakfill ranks 4-25") lanzada el 11-dic con el input `juanangarita17/fpmodel-pt`. Pendiente: revisar en el log la línea `[weakfill] applied` y hacer Submit.
+- El aviso de nuevos Términos de Servicio de Kaggle no se aceptó (decisión del usuario).
