@@ -256,3 +256,14 @@ Todas comparan contra 0.532 y cambian UNA cosa (celdas en `notebooks/packed/`, g
 - Prueba local con 20 moléculas y el modelo viejo (CON fuga, solo para verificar el código): verdad en ventana 100 %, ~11.8k candidatos, popularidad rango mediano 816 (inútil), modelo viejo MRR 0.445 (inflado por fuga).
 - Kaggle: copia "Fork of casmi-pubchem-pool2" (mismos inputs) con UNA celda (`notebooks/val_testlike_cell.py`, generada por `build_val_cell.py`): prep → reentrena 3 épocas sin las 300 → evalúa. GPU T4 x2.
 - Para qué sirve: medir honestamente si nuestro MLP ordena bien candidatos de clase 2 (si R@22 es alto, WEAKFILL tiene recorrido real; si es ~0, sus variantes son lotería y se eligen finales en consecuencia).
+- **RESULTADO (11-dic, 1714 s en Kaggle)**: 300 moléculas, verdad en la ventana de PubChem 300/300, mediana 11 391 candidatos por ventana.
+
+| Ordenador | MRR@25 | R@1 | R@3 | R@22 | R@25 | rango mediano |
+|---|---|---|---|---|---|---|
+| azar | 0.000 | 0 | 0 | 0 | 0 | 5696 |
+| popularidad PubChem | 0.001 | 0 | 0 | 0.010 | 0.010 | 741 |
+| **nuestro MLP sin fuga (`fpmodel_val.pt`)** | **0.171** | **0.097** | **0.220** | **0.393** | **0.423** | **51** |
+| MLP viejo `fpmodel.pt` (CON fuga, referencia) | 0.383 | 0.283 | 0.437 | 0.677 | 0.683 | 5 |
+
+  Lecturas: (1) nuestro MLP sí es informativo en moléculas tipo clase 2: pone la verdad entre los 22 primeros de ~11 k candidatos el 39 % de las veces. (2) La fuga duplica la métrica (0.17 → 0.38): todas nuestras validaciones anteriores sobre moléculas de train estaban infladas. (3) La popularidad es inútil aquí, igual que en el test real.
+  Consecuencia: la palanca grande no es reordenar las listas profundas del stack sino **rellenar los puestos 4–25 de las listas débiles con la ventana COMPLETA de PubChem ordenada por nuestro MLP** (candidata para ronda 2 / envío de reserva). Coste: RDKit sobre ~1.8 M candidatos (~7 min con 2 CPU) dentro del tiempo que deje el stack.
