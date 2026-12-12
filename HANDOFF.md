@@ -247,3 +247,4 @@ Todas comparan contra 0.532 y cambian UNA cosa (celdas en `notebooks/packed/`, g
 
 - Kaggle permite solo **2 commits de GPU simultáneos** (GPU session cap). Lanzarlos de dos en dos.
 - Lectura: si alguna sube sobre 0.532, la siguiente ronda combina lo mejor (p. ej. k1 + nolib). Si todas dan 0.532, la palanca es nula en el público y se cambia de enfoque.
+- **Commits de la ronda 1 (11-dic): v2, v3, v4 y v5 terminaron con éxito.** En el commit, v2-v4 marcan `changed: 0` (esperado: las 12 listas visibles tienen librería y las demás miden 1). El **ensayo en seco de v5** (mismo código para todas) probó el camino completo con los archivos reales del stack: `errors: 0`, 12/12 listas habrían cambiado, 143 candidatos nuevos de las fuentes profundas + 121 que ya estaban, 3.4 s. Las cuatro quedan listas para Submit el 12-dic desde las 00:00 UTC.
