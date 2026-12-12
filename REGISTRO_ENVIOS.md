@@ -9,16 +9,17 @@ URL: https://www.kaggle.com/code/juanangarita17/casmi26-twelve-model-rank-2-25-f
 | Versión Kaggle | Nombre de la versión | Celda añadida al final (repo) | Iniciativa / hipótesis | Inputs extra | Commit | Enviado | Público |
 |---|---|---|---|---|---|---|---|
 | Version 1 | version-1 | 6 celdas de diagnóstico (`notebooks/diagnostic_cells.py`, solo lectura) | Reproducir el 0.532 público | — | OK (45 min) | 11-dic | **0.532** |
-| Version 2 | v2 weakfill ranks 4-25 | WEAKFILL sin empaquetar → luego `notebooks/weakfill_cell_packed.py` (equivale a `packed/weakfill_k3.py`) | **k3**: en el grupo débil conserva rangos 1-3 y re-ordena 4-25 con nuestro MLP usando los candidatos profundos del stack | `fpmodel-pt` | OK (47 min) | 12-dic ~04:49 | pendiente |
-| Version 3 | v3 weakfill k1 | `notebooks/packed/weakfill_k1.py` (`WF_KEEP = 1`) | **k1**: igual pero solo protege el rank 1 (re-ordena 2-25) | `fpmodel-pt` | OK (51 min) | 12-dic ~04:50 | pendiente |
-| Version 4 | v4 weakfill nolib | `notebooks/packed/weakfill_nolib.py` (`WF_GROUP = 'nolib'`) | **nolib**: k3 sobre TODA lista sin librería ≥ 0.825 (incluye modo negativo) | `fpmodel-pt` | OK | 12-dic ~04:50 | pendiente |
-| Version 5 | v5 weakfill fuse dryrun | `notebooks/packed/weakfill_fuse.py` (`WF_MODE = 'fuse'`) | **fuse**: k3, orden = promedio de la posición del stack y la de nuestro MLP. Primer ensayo en seco: valida el código con los archivos reales (0 errores) | `fpmodel-pt` | OK (44 min) | 12-dic ~04:51 | pendiente |
-| Version 6 | v6 weakfill pubchem window | `notebooks/packed/weakfill_pc.py` (`WF_PUBCHEM = True`) | **pc**: k3 + los 40 mejores candidatos de la ventana COMPLETA de PubChem ±10 ppm según el MLP (motivado por la validación tipo test: R@22 = 0.39) | `fpmodel-pt`, `casmi26-pubchem-pool-2` | OK (47 min) | 12-dic ~04:48 (1.º) | pendiente |
+| Version 2 | v2 weakfill ranks 4-25 | WEAKFILL sin empaquetar → luego `notebooks/weakfill_cell_packed.py` (equivale a `packed/weakfill_k3.py`) | **k3**: en el grupo débil conserva rangos 1-3 y re-ordena 4-25 con nuestro MLP usando los candidatos profundos del stack | `fpmodel-pt` | OK (47 min) | 12-dic ~04:49 | 0.531 (−0.001) |
+| Version 3 | v3 weakfill k1 | `notebooks/packed/weakfill_k1.py` (`WF_KEEP = 1`) | **k1**: igual pero solo protege el rank 1 (re-ordena 2-25) | `fpmodel-pt` | OK (51 min) | 12-dic ~04:50 | 0.523 (−0.009) |
+| Version 4 | v4 weakfill nolib | `notebooks/packed/weakfill_nolib.py` (`WF_GROUP = 'nolib'`) | **nolib**: k3 sobre TODA lista sin librería ≥ 0.825 (incluye modo negativo) | `fpmodel-pt` | OK | 12-dic ~04:50 | 0.527 (−0.005) |
+| Version 5 | v5 weakfill fuse dryrun | `notebooks/packed/weakfill_fuse.py` (`WF_MODE = 'fuse'`) | **fuse**: k3, orden = promedio de la posición del stack y la de nuestro MLP. Primer ensayo en seco: valida el código con los archivos reales (0 errores) | `fpmodel-pt` | OK (44 min) | 12-dic ~04:51 | 0.531 (−0.001) |
+| Version 6 | v6 weakfill pubchem window | `notebooks/packed/weakfill_pc.py` (`WF_PUBCHEM = True`) | **pc**: k3 + los 40 mejores candidatos de la ventana COMPLETA de PubChem ±10 ppm según el MLP (motivado por la validación tipo test: R@22 = 0.39) | `fpmodel-pt`, `casmi26-pubchem-pool-2` | OK (47 min) | 12-dic ~04:48 (1.º) | 0.530 (−0.002) |
 
 Notas:
 - Todas las variantes v2-v6 **nunca tocan el rank 1** ni (salvo v4) las listas fuera del grupo débil; ante cualquier error dejan `submission.csv` igual. Comparar cada una contra 0.532: la diferencia se debe solo a su cambio.
 - Desde la v2 se **quitaron** las 6 celdas de diagnóstico (límite de 1 MB del código fuente).
 - El borrador actual del editor tiene la celda de la v6.
+- **Resultado ronda 1 (12-dic):** las 5 variantes quedaron POR DEBAJO de 0.532. Cuanto más del stack se reemplaza, más se pierde (k1 −0.009 > nolib −0.005 > pc −0.002 > k3/fuse −0.001). Conclusión: en el grupo débil los rangos 2-25 del stack sí aciertan a veces, y nuestro MLP (MRR 0.17 en validación tipo test) ordena peor que el stack. Reordenar con el MLP queda descartado.
 
 ## Notebook de validación: `fork-of-casmi-pubchem-pool2` (copia de `casmi-pubchem-pool2`)
 URL: https://www.kaggle.com/code/juanangarita17/fork-of-casmi-pubchem-pool2
