@@ -48,6 +48,9 @@ def _weakfill(work='/kaggle/working'):
             print('[weakfill] nolib group unavailable: using the weak group', flush=True)
     ids = [str(m) for m in sub.molecule_id]
     todo = [m for m in ids if m in weak]
+    dry = not globals().get('IS_RERUN', True)
+    if dry:  # commit (12 moleculas visibles): ensayo en seco sobre las listas completas para probar todo el camino; no escribe nada
+        todo = [m for m, x in zip(ids, sub.smiles) if len(x.split(';')) > WF_KEEP]
     if not todo:
         print('[weakfill] no weak molecules: submission.csv kept', flush=True)
         return
@@ -216,6 +219,11 @@ def _weakfill(work='/kaggle/working'):
         except Exception:
             audit['errors'] += 1
 
+    if dry:
+        audit['would_change'] = sum(1 for m, l in new_lists.items() if ';'.join(l) != cur[m])
+        audit['seconds'] = round(time.time() - t0, 1)
+        print('[weakfill] dry-run on the visible lists (commit only, nothing written):', json.dumps(audit), flush=True)
+        return
     vals = []
     for m, x in zip(ids, sub.smiles):
         y = ';'.join(new_lists[m]) if m in new_lists else x
