@@ -1,0 +1,42 @@
+# Registro de versiones y envíos — CASMI 2026
+
+Una fila por versión de notebook en Kaggle (cuenta `juanangarita17`). Actualizar la columna **Público** cuando llegue el puntaje.
+Horas en UTC (Colombia = UTC−5; el contador de 5 envíos/día se reinicia a las 00:00 UTC = 19:00 Colombia).
+
+## Notebook principal: `casmi26-twelve-model-rank-2-25-fusion` (fork del stack público de 0.532)
+URL: https://www.kaggle.com/code/juanangarita17/casmi26-twelve-model-rank-2-25-fusion
+
+| Versión Kaggle | Nombre de la versión | Celda añadida al final (repo) | Iniciativa / hipótesis | Inputs extra | Commit | Enviado | Público |
+|---|---|---|---|---|---|---|---|
+| Version 1 | version-1 | 6 celdas de diagnóstico (`notebooks/diagnostic_cells.py`, solo lectura) | Reproducir el 0.532 público | — | OK (45 min) | 11-dic | **0.532** |
+| Version 2 | v2 weakfill ranks 4-25 | WEAKFILL sin empaquetar → luego `notebooks/weakfill_cell_packed.py` (equivale a `packed/weakfill_k3.py`) | **k3**: en el grupo débil conserva rangos 1-3 y re-ordena 4-25 con nuestro MLP usando los candidatos profundos del stack | `fpmodel-pt` | OK (47 min) | 12-dic ~04:49 | pendiente |
+| Version 3 | v3 weakfill k1 | `notebooks/packed/weakfill_k1.py` (`WF_KEEP = 1`) | **k1**: igual pero solo protege el rank 1 (re-ordena 2-25) | `fpmodel-pt` | OK (51 min) | 12-dic ~04:50 | pendiente |
+| Version 4 | v4 weakfill nolib | `notebooks/packed/weakfill_nolib.py` (`WF_GROUP = 'nolib'`) | **nolib**: k3 sobre TODA lista sin librería ≥ 0.825 (incluye modo negativo) | `fpmodel-pt` | OK | 12-dic ~04:50 | pendiente |
+| Version 5 | v5 weakfill fuse dryrun | `notebooks/packed/weakfill_fuse.py` (`WF_MODE = 'fuse'`) | **fuse**: k3, orden = promedio de la posición del stack y la de nuestro MLP. Primer ensayo en seco: valida el código con los archivos reales (0 errores) | `fpmodel-pt` | OK (44 min) | 12-dic ~04:51 | pendiente |
+| Version 6 | v6 weakfill pubchem window | `notebooks/packed/weakfill_pc.py` (`WF_PUBCHEM = True`) | **pc**: k3 + los 40 mejores candidatos de la ventana COMPLETA de PubChem ±10 ppm según el MLP (motivado por la validación tipo test: R@22 = 0.39) | `fpmodel-pt`, `casmi26-pubchem-pool-2` | OK (47 min) | 12-dic ~04:48 (1.º) | pendiente |
+
+Notas:
+- Todas las variantes v2-v6 **nunca tocan el rank 1** ni (salvo v4) las listas fuera del grupo débil; ante cualquier error dejan `submission.csv` igual. Comparar cada una contra 0.532: la diferencia se debe solo a su cambio.
+- Desde la v2 se **quitaron** las 6 celdas de diagnóstico (límite de 1 MB del código fuente).
+- El borrador actual del editor tiene la celda de la v6.
+
+## Notebook de validación: `fork-of-casmi-pubchem-pool2` (copia de `casmi-pubchem-pool2`)
+URL: https://www.kaggle.com/code/juanangarita17/fork-of-casmi-pubchem-pool2
+
+| Versión | Nombre | Celda (repo) | Iniciativa | Resultado |
+|---|---|---|---|---|
+| Version 1 | validacion tipo test enveda-180 | `notebooks/val_testlike_cell.py` (generada con `notebooks/build_val_cell.py`; código en `src/eval_testlike.py`) | Reentrenar el MLP sin 300 moléculas de enveda-180 sin espectros públicos y medirlo contra la ventana de PubChem | MLP sin fuga: MRR@25 **0.171**, R@1 0.097, R@22 **0.393**; popularidad 0.001; MLP viejo con fuga 0.383. No se envía (no es submission) |
+
+## Envíos anteriores (pipeline propio, camino cerrado)
+
+| Notebook | Versión | Iniciativa | Público |
+|---|---|---|---|
+| CASMI26-baseline-v1 | Version 2 | Búsqueda en librería (baseline) | 0.173 |
+| CASMI26-diag-lib-only | Version 2 / version7 | Diagnóstico: solo librería | 0.141 |
+| notebook51bd136669 | Version 1 | Pipeline propio: librería + kNN/MLP de huellas | 0.229 |
+| CASMI26-v3-pubchem | version-2 | Pipeline propio + pool de PubChem (sin popularidad) | 0.205 |
+| casmi-pubchem-pool2 | version-2 | Pipeline propio + pool2 + prior de popularidad (w=1.0) | 0.194 |
+| casmi_train_fpmodel / CASMI26-train-fpmodel | varias | Entrenamiento del MLP (no generan submission) | error esperado |
+
+## Selecciones finales
+- 0/2 seleccionadas a la fecha (si quedan vacías, Kaggle autoselecciona los mejores públicos). Decidir con los resultados de las rondas 1-2.

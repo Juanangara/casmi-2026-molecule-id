@@ -275,3 +275,5 @@ Todas comparan contra 0.532 y cambian UNA cosa (celdas en `notebooks/packed/`, g
 - Enviados entre ~04:50 y ~04:54 UTC (23:50 hora Colombia del 11-dic): v6 (PubChem), v2 (k3), v3 (k1), v4 (nolib), v5 (fuse). 0 envíos restantes hasta el reinicio de las 00:00 UTC del 13-dic (19:00 Colombia).
 - **Los 5 aparecen "Notebook Running" a la vez → Kaggle ejecuta los envíos en paralelo, no en fila.** Resultados esperados hacia ~13:00 UTC (≈08:00 Colombia) si tardan ~8 h.
 - Ojo con la zona horaria: el usuario está en UTC−5; el contador de Kaggle se reinicia a las 19:00 hora local.
+
+> Registro consolidado de versiones, celdas, iniciativas y puntajes: ver `REGISTRO_ENVIOS.md`.
