@@ -86,6 +86,10 @@ def train(max_spectra=None, epochs=6, bs=512, lr=1e-3, out=None):
     fkeys = {k: i for i, k in enumerate(f["keys"])}; ip, bits = f["indptr"], f["bits"]
     mol_row = np.array([fkeys.get(k, -1) for k in meta.inchikey14.values])
     held = set(meta.inchikey14[meta.ingest_lib == "enveda-np-examples"])
+    if os.environ.get("FP_HOLDOUT"):  # moleculas de validacion tipo test (una InChIKey14 por linea): fuera del entrenamiento
+        extra = {l.strip() for l in open(os.environ["FP_HOLDOUT"]) if l.strip()}
+        held |= extra
+        print("holdout extra:", len(extra), flush=True)
     ok = (mol_row >= 0) & (np.diff(off) >= 3) & np.isfinite(meta.nmass.values) \
         & (meta.precursor_error_ppm.abs().fillna(0).values < 20) & (meta.precursor_mz.values < 1300)
     is_held = meta.inchikey14.isin(held).values
