@@ -248,3 +248,11 @@ Todas comparan contra 0.532 y cambian UNA cosa (celdas en `notebooks/packed/`, g
 - Kaggle permite solo **2 commits de GPU simultáneos** (GPU session cap). Lanzarlos de dos en dos.
 - Lectura: si alguna sube sobre 0.532, la siguiente ronda combina lo mejor (p. ej. k1 + nolib). Si todas dan 0.532, la palanca es nula en el público y se cambia de enfoque.
 - **Commits de la ronda 1 (11-dic): v2, v3, v4 y v5 terminaron con éxito.** En el commit, v2-v4 marcan `changed: 0` (esperado: las 12 listas visibles tienen librería y las demás miden 1). El **ensayo en seco de v5** (mismo código para todas) probó el camino completo con los archivos reales del stack: `errors: 0`, 12/12 listas habrían cambiado, 143 candidatos nuevos de las fuentes profundas + 121 que ya estaban, 3.4 s. Las cuatro quedan listas para Submit el 12-dic desde las 00:00 UTC.
+
+### Validación tipo test (lanzada el 11-dic)
+- Idea (hilos 748068 y el notebook "casmi26-validation-that-behaves-like-the-test" de Aryan Awasthi): `enveda-180` = 182 941 moléculas en el mismo timsTOF del test; 180 653 **sin espectros públicos** → se parecen a la clase 2 del test. Allí la popularidad no sirve (coincide con nuestro 0.194).
+- `src/eval_testlike.py pick` → `artifacts/val_testlike.txt` (300 InChIKey14, semilla 0, ≥3 espectros). `eval` mide, contra la ventana de PubChem ±10 ppm (pool2), el rango de la verdad según nuestro modelo (MRR@25, R@1/3/22/25), azar y popularidad.
+- `src/fpmodel.py` acepta `FP_HOLDOUT` (archivo de InChIKey14 excluidas del entrenamiento).
+- Prueba local con 20 moléculas y el modelo viejo (CON fuga, solo para verificar el código): verdad en ventana 100 %, ~11.8k candidatos, popularidad rango mediano 816 (inútil), modelo viejo MRR 0.445 (inflado por fuga).
+- Kaggle: copia "Fork of casmi-pubchem-pool2" (mismos inputs) con UNA celda (`notebooks/val_testlike_cell.py`, generada por `build_val_cell.py`): prep → reentrena 3 épocas sin las 300 → evalúa. GPU T4 x2.
+- Para qué sirve: medir honestamente si nuestro MLP ordena bien candidatos de clase 2 (si R@22 es alto, WEAKFILL tiene recorrido real; si es ~0, sus variantes son lotería y se eligen finales en consecuencia).
