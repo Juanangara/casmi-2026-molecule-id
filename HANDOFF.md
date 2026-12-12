@@ -270,3 +270,8 @@ Todas comparan contra 0.532 y cambian UNA cosa (celdas en `notebooks/packed/`, g
 - **v6 "weakfill pubchem window"** (11-dic): celda `notebooks/packed/weakfill_pc.py` (`WF_PUBCHEM=True`, k3, grupo débil, modo mlp). Para cada lista débil abre la ventana de PubChem ±10 ppm (dataset `casmi26-pubchem-pool-2`, añadido como input al notebook del stack), calcula huellas en paralelo, suma los 40 mejores según el MLP y re-ordena 4–25. No abre ventanas pasadas 8.75 h de sesión. Prueba local: 8 ventanas, 320 añadidos, 0 cambios en rank 1/top-3/no débiles, ~7 s por ventana en un proceso. Pensada para el 5.º envío del 12-dic.
 - **v6 terminó con éxito (2815 s).** Ensayo en seco con los archivos reales: 12 ventanas de PubChem en 48 s (~4 s por ventana con las CPU de Kaggle), 480 candidatos añadidos, 221 entradas nuevas en las colas, 0 errores, 12/12 listas cambiarían. En la reejecución (~100-150 listas débiles) costaría ~7-10 min si el stack deja tiempo (no abre ventanas pasadas 8.75 h).
 - **Orden de envío del 12-dic (00:00 UTC):** v6 (PubChem), v2 (k3), v3 (k1), v4 (nolib), v5 (fuse). Anotar la hora a la que termina cada uno para saber si Kaggle los corre en paralelo o en fila.
+
+### Envíos del 12-dic (ronda 1) — hechos por Claude a pedido del usuario
+- Enviados entre ~04:50 y ~04:54 UTC (23:50 hora Colombia del 11-dic): v6 (PubChem), v2 (k3), v3 (k1), v4 (nolib), v5 (fuse). 0 envíos restantes hasta el reinicio de las 00:00 UTC del 13-dic (19:00 Colombia).
+- **Los 5 aparecen "Notebook Running" a la vez → Kaggle ejecuta los envíos en paralelo, no en fila.** Resultados esperados hacia ~13:00 UTC (≈08:00 Colombia) si tardan ~8 h.
+- Ojo con la zona horaria: el usuario está en UTC−5; el contador de Kaggle se reinicia a las 19:00 hora local.
