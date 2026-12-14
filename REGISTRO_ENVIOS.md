@@ -58,4 +58,7 @@ URL: https://www.kaggle.com/code/juanangarita17/fork-of-casmi-pubchem-pool2
 | casmi_train_fpmodel / CASMI26-train-fpmodel | varias | Entrenamiento del MLP (no generan submission) | error esperado |
 
 ## Selecciones finales
-- 0/2 seleccionadas a la fecha (si quedan vacías, Kaggle autoselecciona los mejores públicos). Decidir con los resultados de las rondas 1-2.
+- **2/2 seleccionadas el 14-dic ~13:40 Colombia (decisión del usuario):**
+  1. **Version 17 — H** (ExtLib cross-adduct + swap del puesto 1 brazo a tope 25), público 0.532: la más robusta y diferenciada; dos cambios de mecanismos ya validados por la pila.
+  2. **Version 16 — G2** (prior NPX de producto natural en el puesto 1, umbral 0.25), público 0.532: mecanismo distinto, apuesta por que el test oculto son productos naturales.
+- Descartadas: la base v1 (igual que muchos equipos), X v18 (posibles filas NIST en la Source C), J v19 (en cola de Kaggle desde las 10:37; sin puntaje antes del cierre).
