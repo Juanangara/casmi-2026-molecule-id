@@ -1,0 +1,29 @@
+# Datos de Kaggle (las reglas prohíben redistribuirlos)
+*.parquet
+sample_submission.csv
+submission*.csv
+external/
+
+# Texto de Kaggle copiado a mano (solo local)
+problema.txt
+rules.txt
+lo-que-vi-en-discussion.txt
+
+# Capturas de pantalla
+*.png
+
+# Modelos y artefactos generados
+*.pt
+fp_model/
+artifacts/
+
+# Secretos (token de Kaggle)
+.env
+
+# Python y herramientas
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+*.zip
+.claude/
