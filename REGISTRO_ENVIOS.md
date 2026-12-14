@@ -24,7 +24,7 @@ URL: https://www.kaggle.com/code/juanangarita17/casmi26-twelve-model-rank-2-25-f
 | Version 14 | (sin nombre; subida por CLI) G1 NPX rank-1 0.10 | celda tras la configuración: `NPX_LEAD_MAX = 0.10`; celda C2 vuelta a la del 0.532 (solo brazo a, tope 15) | **G1 (idea propia)**: el test oculto son productos naturales; NPX solo cambia el líder si su probabilidad de ser natural es < 0.02 (casi nunca). Con 0.10 cambia más líderes de aspecto sintético por una alternativa natural de su tabla entre los 5 primeros | — | OK (~48 min; arrancó ~00:40 por la cola; en seco NPX cambia 1 líder de 400, igual que la base: las visibles no traen líderes sintéticos dudosos) | 14-dic ~01:45 UTC (ref 59839562) | **0.532** (=) |
 | Version 15 | (sin nombre; CLI) G3 NPX peso 0.70 | `NPX_LAM = 0.70` (C2 igual que el 0.532) | **G3 (idea propia)**: dobla el peso de NPX al ordenar los puestos 2-25 | — | OK (48 min; auditoría NPX: `lam` 0.7 aplicado, 9 listas cambiadas de 400) | 14-dic ~01:10 UTC (ref 59838046) | **0.532** (=) |
 | Version 16 | (CLI) G2 NPX rank-1 0.25 | `NPX_LEAD_MAX = 0.25`, `NPX_ALT_MIN = 0.50` | **G2**: G1 más agresivo | — | OK (48 min; en seco NPX cambia 1 líder de 400, igual que la base) | 14-dic ~02:53 UTC (ref 59841920) | **0.532** (=) |
-| Version 17 | (CLI) H = A + D | `EXTLIB_CROSS_ADDUCT = True` y C2 brazo a tope 25 | **H**: combinación de los dos cambios neutros (cobertura para el privado) | — | OK (estado COMPLETE; auditorías: swap brazo a tope 25, ExtLib aplicado) | 14-dic ~05:20 UTC (tarea nocturna) | pendiente |
+| Version 17 | (CLI) H = A + D | `EXTLIB_CROSS_ADDUCT = True` y C2 brazo a tope 25 | **H**: combinación de los dos cambios neutros (cobertura para el privado) | — | OK (estado COMPLETE; auditorías: swap brazo a tope 25, ExtLib aplicado) | 14-dic ~05:20 UTC (tarea nocturna) | **0.532** (=) |
 
 Notas:
 - Todas las variantes v2-v6 **nunca tocan el rank 1** ni (salvo v4) las listas fuera del grupo débil; ante cualquier error dejan `submission.csv` igual. Comparar cada una contra 0.532: la diferencia se debe solo a su cambio.
@@ -35,7 +35,7 @@ Notas:
 
 - **Resultado ronda 3 (13-dic):** D (brazo a con tope 25) = 0.532, igual que la base: subir el tope no cambia nada en el público. E (brazo b) = 0.528 (−0.004 ≈ una molécula pública que perdió su acierto en el 1.º). En las moléculas visibles (tipo train) el brazo b parecía útil (1 acierto, 0 daños de 5), pero en el oculto (productos naturales) perdió: la validación con moléculas de train no representa al test oculto. Por eso F (a+b) no se envía.
 
-- **Resultado ronda 4 (14-dic, NPX):** G1 0.532, G2 0.532, G3 0.532: reforzar el prior de producto natural (umbral del puesto 1 hasta 0.25, peso de los puestos 2-25 hasta 0.70) no cambia el público ni para bien ni para mal. Ninguna mejora, así que según la regla fijada de antemano no se lanza la combinación y queda 1 envío sin usar (el último de la competencia). H (v17) pendiente.
+- **Resultado ronda 4 (14-dic, NPX):** G1 0.532, G2 0.532, G3 0.532: reforzar el prior de producto natural (umbral del puesto 1 hasta 0.25, peso de los puestos 2-25 hasta 0.70) no cambia el público ni para bien ni para mal. Ninguna mejora, así que según la regla fijada de antemano no se lanza la combinación y queda 1 envío sin usar (el último de la competencia). H (v17) = 0.532 (=).
 
 ## Notebook de validación: `fork-of-casmi-pubchem-pool2` (copia de `casmi-pubchem-pool2`)
 URL: https://www.kaggle.com/code/juanangarita17/fork-of-casmi-pubchem-pool2
