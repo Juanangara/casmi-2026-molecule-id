@@ -62,3 +62,35 @@ URL: https://www.kaggle.com/code/juanangarita17/fork-of-casmi-pubchem-pool2
   1. **Version 17 — H** (ExtLib cross-adduct + swap del puesto 1 brazo a tope 25), público 0.532: la más robusta y diferenciada; dos cambios de mecanismos ya validados por la pila.
   2. **Version 16 — G2** (prior NPX de producto natural en el puesto 1, umbral 0.25), público 0.532: mecanismo distinto, apuesta por que el test oculto son productos naturales.
 - Descartadas: la base v1 (igual que muchos equipos), X v18 (posibles filas NIST en la Source C), J v19 (en cola de Kaggle desde las 10:37; sin puntaje antes del cierre).
+
+## Resultado final (privado, 69 % del test; consultado el 14-dic ~20:00 COL)
+**Puesto privado ~1166 de 7425** (0.370; empatados 871 equipos en 0.370, casi todos con el mismo stack). Público: 0.532, puesto 1426 de 4860 con puntaje (1249 equipos empatados en 0.532). Sin medalla. Ganador privado: MarvinTMB 0.509 (puesto 2453 en el público).
+
+| Envío | Público | Privado | Cambio |
+|---|---|---|---|
+| CASMI26-baseline-v1 | 0.173 | 0.208 | +0.035 |
+| CASMI26-diag-lib-only | 0.141 | 0.162 | +0.021 |
+| notebook51bd136669 (propio + MLP) | 0.229 | **0.251** | +0.022 |
+| CASMI26-v3-pubchem | 0.205 | 0.240 | +0.035 |
+| casmi-pubchem-pool2 (popularidad) | 0.194 | 0.231 | +0.037 |
+| Stack v1 (fork 0.532) | 0.532 | 0.370 | −0.162 |
+| v2 weakfill k3 | 0.531 | 0.367 | −0.164 |
+| v3 weakfill k1 | 0.523 | 0.358 | −0.165 |
+| v4 weakfill nolib | 0.527 | 0.361 | −0.166 |
+| v5 weakfill fuse | 0.531 | 0.369 | −0.162 |
+| v6 weakfill pubchem | 0.530 | 0.366 | −0.164 |
+| v8 A cross-adduct | 0.532 | 0.370 | −0.162 |
+| v9 B tail rescue | 0.531 | 0.370 | −0.161 |
+| v10 C = A + B | 0.531 | 0.370 | −0.161 |
+| v11 D swap a tope 25 | 0.532 | 0.370 | −0.162 |
+| v12 E swap brazo b | 0.528 | **0.373** | −0.155 |
+| v14 G1 NPX 0.10 | 0.532 | 0.366 | −0.166 |
+| v15 G3 NPX peso 0.70 | 0.532 | 0.369 | −0.163 |
+| v16 G2 NPX 0.25 (**final**) | 0.532 | 0.366 | −0.166 |
+| v17 H = A + D (**final**) | 0.532 | **0.370** | −0.162 |
+
+Análisis:
+- **Stack público:** −30 % del público al privado. Lo afinaron contra un público de ~124 moléculas. **Pipeline propio:** +10 % a +20 %, porque nunca se ajustó al público. Aun así quedó 0.12 por debajo del stack en el privado.
+- **Entre variantes del stack, el público no predijo nada:** E fue la peor en el público (0.528) y la mejor en el privado (0.373). Todas las diferencias entre variantes (≤ 0.015) caen dentro del ruido (~0.0036 por molécula en el privado).
+- **Las finales** (0.370 y 0.366) estuvieron a 0.003-0.007 de la mejor posible (0.373): no hubo pérdida material por la elección, pero tampoco diversificación (ambas eran variantes del mismo stack).
+- **Lo que nos faltó** (ver `VIGIA.md`, writeups del foro): una validación limpia usada como juez de todo, incluida la base pública. El puesto 79 usó el mismo stack, aprendió los pesos de mezcla sobre 800 moléculas limpias y sacó 0.405 (+0.041 en el privado frente a +0.007 en el público).

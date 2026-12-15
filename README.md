@@ -101,7 +101,32 @@ python notebooks/build_notebook.py                 # notebook de envío (CPU, ~5
 python src/eval_model.py fpmodel.pt   # MRR mezclando el modelo con el kNN
 ```
 
-## Pendiente
+## Fase 2: el stack público (11 al 14 de diciembre)
+
+A cuatro días del cierre se adoptó como base el notebook público "Twelve-Model Rank 2–25 Fusion" (cosmorin, sobre el linaje de sanpier, jnliang, ahmedberatozer y otros), que daba 0.532 en el público. Sobre él se enviaron 13 variantes de una sola variable: reordenar con nuestro MLP, búsqueda en librería entre aductos, rescate de cola, swaps del puesto 1 y un prior de producto natural. Detalle en `REGISTRO_ENVIOS.md`.
+
+## Resultado final
+
+| | Público (31 %) | Privado (69 %) |
+|---|---|---|
+| Mejor pipeline propio (librería + MLP) | 0.229 | 0.251 |
+| Stack público (y nuestras variantes) | 0.532 | 0.358-0.373 |
+| **Final seleccionada (v17 H)** | 0.532 | **0.370**, puesto ~1166 de 7425 |
+| Ganador (MarvinTMB) | 0.529 | 0.509 |
+
+## Qué aprendimos (retrospectiva)
+
+- **El stack público estaba inflado:** perdió el 30 % del público al privado porque se afinó, versión tras versión, contra ~124 moléculas públicas. Unos 1000 equipos lo copiaron y cayeron juntos.
+- **Lo propio no cayó (+10 %), pero era débil.** Empezar de cero no habría sido mejor. Lo que faltó fue **una validación limpia usada como juez de todo**: sin fuga respecto de los modelos preentrenados, ponderada a la mezcla de clases del test y con bootstrap. Quien la tuvo sacó +0.041 en el privado con el mismo stack.
+- **El público no distinguía variantes:** la peor en el público (0.528) fue la mejor en el privado (0.373).
+- **Lo que aguantó el privado en otros equipos** fue evidencia nueva (más candidatos correctos, modelos independientes, generadores para moléculas novedosas), no reordenar señales existentes.
+- Lecciones generales: `kaggle-agente/LECCIONES.md` y `kaggle-competitions/CLAUDE.md`. Notas del foro: `VIGIA.md`.
+
+## Créditos
+
+La fase 2 usa el notebook público de cosmorin y el trabajo en el que se apoya (sanpier, jnliang, ahmedberatozer, omerfarukmerey, ishankarnick y otros autores citados en ese notebook), además de datasets públicos de Kaggle con sus licencias. Los datos de la competencia son CC BY-NC y no se incluyen.
+
+## Pendiente (al 11-dic, sin hacer)
 
 - Variantes del MLP (ancho, dropout, sobremuestreo de librerías de productos naturales) y promedio de modelos.
 - Ampliar el pool con PubChem (filtrado por masa, bono para estructuras de COCONUT/train).
