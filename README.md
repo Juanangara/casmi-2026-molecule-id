@@ -131,3 +131,7 @@ La fase 2 usa el notebook público de cosmorin y el trabajo en el que se apoya (
 - Variantes del MLP (ancho, dropout, sobremuestreo de librerías de productos naturales) y promedio de modelos.
 - Ampliar el pool con PubChem (filtrado por masa, bono para estructuras de COCONUT/train).
 - Licencia del ganador: MIT; hay que dejar el código de entrenamiento e inferencia reproducible.
+
+## Licencia
+
+Código bajo licencia MIT (ver `LICENSE`). No incluye los datos de la competencia (CC BY-NC) ni artefactos derivados de ellos.
